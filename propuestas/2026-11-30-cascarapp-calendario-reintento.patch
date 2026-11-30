@@ -1,0 +1,42 @@
+diff --git a/supabase/functions/ca-calendario/index.ts b/supabase/functions/ca-calendario/index.ts
+index 76daa5f..b21c6b2 100644
+--- a/supabase/functions/ca-calendario/index.ts
++++ b/supabase/functions/ca-calendario/index.ts
+@@ -5,6 +5,7 @@
+ import ICAL from 'npm:ical.js@2.1.0'
+ import { admin, CORS, esInterno, json } from '../_shared/base.ts'
+ import { expandir, grabaciones, type GrabacionCal } from './expandir.ts'
++import { conReintento } from './reintento.ts'
+ 
+ const CALENDARIO = 'c_a28fb8e677cd0f1288f10864fc53ef18abeb47d0e2a47b1acb069a86e69150cb@group.calendar.google.com'
+ const ICS = Deno.env.get('CA_CALENDARIO_ICS') ||
+@@ -39,7 +40,7 @@ async function conAcceso(gs: GrabacionCal[]) {
+ Deno.serve(async req => {
+   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS })
+   if (!(await esInterno(req))) return json({ error: 'no autorizado' }, 401)
+-  const r = await fetch(ICS)
++  const r = await conReintento(() => fetch(ICS))
+   if (!r.ok) return json({ error: `calendario respondió ${r.status}` }, 502)
+   const texto = await r.text()
+   if (!texto.includes('BEGIN:VCALENDAR')) return json({ error: 'el calendario no devolvió un .ics' }, 502)
+diff --git a/supabase/functions/ca-calendario/reintento.ts b/supabase/functions/ca-calendario/reintento.ts
+new file mode 100644
+index 0000000..4454e76
+--- /dev/null
++++ b/supabase/functions/ca-calendario/reintento.ts
+@@ -0,0 +1,15 @@
++// Google a veces responde 429 (demasiados pedidos) o 5xx al leer el calendario: se vuelve a pedir dos veces, con una espera corta.
++export async function conReintento(
++  pedir: () => Promise<Response>,
++  esperas = [2000, 5000],
++  dormir = (ms: number) => new Promise<void>(ok => setTimeout(ok, ms)),
++): Promise<Response> {
++  let r = await pedir()
++  for (const ms of esperas) {
++    if (r.status !== 429 && r.status < 500) break
++    await r.body?.cancel()
++    await dormir(ms)
++    r = await pedir()
++  }
++  return r
++}
