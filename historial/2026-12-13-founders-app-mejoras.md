@@ -11,6 +11,7 @@ Versión de la app antes de empezar: commit `38b16b852ebc6699635eaaa8bb1a6a80695
 
 **Estado: PUBLICADO el 13/12 (Teo lo aprobó en el chat).** Falta el webhook de Slack: sin eso no manda nada.
 
+- **Prendida el 14/12:** Teo cargó el link de Slack (app «DESK Monitor») y la primera alerta salió en #alarmas-operaciones-app. La cuenta «Demo · Founders App» salió de la alerta el 14/12 (lo aprobó Teo): commit `b307d83e` (antes `b877b39f`), publicado en el deploy `5e9c13d1-e3f4-5219-bcfa-23817bda78aa`. Otras cuentas de prueba se suman en `CLIENTES_DE_PRUEBA`, en `src/lib/alertas.ts`. Los clientes Group pueden aparecer antes de cumplir 15 días.
 - Commit `5643f8b7e8e774b5e74b93d953653d6fae083646` («Quité callados de alerta Slack»).
 - Archivos: `src/lib/alertas.ts`, `src/lib/alertas.server.ts`, `src/lib/alertas.test.ts`, `src/routes/admin/integraciones.tsx` (sólo el bloque «Alertas en Slack»).
 - Antes: el mensaje sumaba `🤫 N callados hace 14+ días: …` (clientes con carta activa y sin tocar `respuestas` en 14 días; filas `tipo = 'callado'` en `alertas_log`).
@@ -25,7 +26,7 @@ Para revertir: en Lovable → historial, volver a la versión `54c684b` y public
 
 ## 2. Mail al founder por devolución nueva
 
-**Estado: armado y APAGADO** (`mail_devolucion_config.activo = false`). Falta la llave de Resend. Cero mails enviados.
+**Estado: PRENDIDO el 14/12 (Teo lo aprobó en el chat).** La llave de Resend la cargó Teo en Supabase. Edge function `aviso-devolucion` versión 5: asunto con autor y título, resumen, temas, link directo (`?d=<id>`) y próximos pasos. Diseño simple a propósito: con logo, fondos y tablas, en la prueba Gmail lo mandó a Promociones. Va solo al mail de la ficha del cliente, aunque haya varias cuentas. Sale solo para devoluciones creadas después de prenderlo.
 
 - Migración `mail_founder_devolucion_nueva`. Todo nuevo; lo único que se agrega a algo existente es el trigger `trg_mail_devolucion` (AFTER INSERT) en `devoluciones`. Antes no existía.
 - Tablas `mail_devolucion_config` y `mail_devoluciones`; funciones `cliente_recibe_mail_devolucion`, `pedir_mail_devolucion`, `mail_devolucion_nueva`, `reclamar_mail_devolucion`, `marcar_mail_devolucion`; edge function `aviso-devolucion`.

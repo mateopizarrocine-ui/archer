@@ -1,8 +1,8 @@
 {
   "_nota": "Parte fija del job_config de la rutina en la nube «Archer · CascarApp» (todo menos el texto del prompt). Rutina creada el 24/11/2026. Si se cambia algo desde claude.ai (repo, modelo, herramientas, conectores), actualizar acá antes de desplegar. Supabase para LEER cascara-v3-programa (la plataforma no respeta ?read_only=true en la URL: la conexión puede escribir y la solo-lectura la sostiene el prompt, igual que en Archer · Desk) (decisión de Teo 24/11/2026: leer datos de alumnos; los cambios de una persona se confirman en DESK). Sin Airtable.",
   "trigger_id": "trig_01GpdK9oWtRv2j6QM2v4qKeE",
-  "environment_id": "env_011jX1LSjZBh3oioAoL6Yiuc",
-  "event_uuid": "529a15d5-8345-4972-b14e-a80224f2b40c",
+  "environment_id": "env_011WWTqYFeVcsUx89euW19Pf",
+  "event_uuid": "ce3ac7ac-ab21-4351-8bb3-46ed185cabe8",
   "session_context": {
     "allowed_tools": [
       "Bash",
