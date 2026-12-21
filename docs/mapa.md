@@ -1,5 +1,27 @@
 # Mapa de Archer · rutinas, IDs, conectores y disparadores
 
+## La regla de Servicio (21/12/2026)
+
+Sale de un análisis de 70 pedidos (`cascara-hq/entregables/autonomia-de-aye.md`). El texto que manda está en `prompts/core.md`. Cómo se aplica en cada lado:
+
+| Dónde | Cómo pide Aye | Quién frena lo que es de Teo | Cómo sale | Cómo se deshace |
+|---|---|---|---|---|
+| CascarApp | #cascarapp-updates | Control automático de GitHub (`cascarapp/.github/servicio`) | Vista previa + «publicar» | Otro pedido, o «deshacer» de Teo |
+| Founders App y La Cáscara APP | #operaciones-cáscara | Archer · Apps, leyendo el cambio completo. **No hay control automático** | Borrador de Lovable + «publicar» | Otro borrador que vuelve atrás |
+| DESK (sección Programa) | Archer en DESK (`contexto.ruta = 'construir'`) | Archer · Desk deja el PR en borrador | PR `archer/*`, se publica solo | Botón «Deshacer» en DESK → PR que revierte |
+
+- **Aviso diario a Aye:** lo manda solo Archer · Apps, en la pasada de las 9:59, en #operaciones-cáscara, si hay algo. Junta las líneas **Aye** · de «⏳ Esperando a otros» del tablero, más los pedidos de DESK en paso `espera_persona`. Se eligió Apps porque ya lee el tablero entero y ya le escribe ahí.
+- **Estados en DESK** (`hq_feedback.contexto`): `paso` = `armando` | `espera_teo` | `espera_persona`, `paso_detalle`, `pr`, `sigue_a`, `deshacer_de`. Los escribe Archer · Desk y los muestra DESK (`FB_PASOS` en `index.html`). Si cambia un nombre, cambia en los dos lados.
+- **Estado al 21/12:** escrito acá, **sin desplegar**. El orden está en `pasos-teo.md`.
+
+### Lovable: por qué borradores
+
+Publicar en Lovable publica toda la versión principal del proyecto. Por eso en Founders App y La Cáscara APP cada cambio se arma en su propio borrador (`create_draft`), que no sale hasta aceptarlo (`accept_draft`). La versión principal solo recibe lo aprobado y se publica en el acto.
+- Lovable no informa qué versión está publicada: Archer la anota en un hilo fijo de #monitor-cascara («🔖 Versiones publicadas»). Punto de partida: Founders App `b307d83e` (14/12), La Cáscara APP `3570f2ba` (13/12).
+- Si alguien publica o edita esas apps por fuera de Archer (el editor de Lovable, el Claude de Teo), Archer lo nota porque las versiones no coinciden, frena y pregunta una vez.
+- El borrador comparte la base de datos con la app en vivo. Las vistas previas usan datos reales: se miran, no se cargan cosas.
+- Las vistas previas piden sesión de Lovable (sin sesión contestan 401, probado el 21/12). Aye necesita poder abrirlas.
+
 ## Rutinas
 
 ### Archer · Desk
@@ -16,13 +38,13 @@
 - Modos del prompt: D respuesta de Teo en un hilo (actúa sobre esa decisión), A en vivo (solo el ítem del payload), B PR cerrado (revisa merges y hace pasada), C pasada programada.
 - No duplicar: cada corrida «toma» el reporte con un update atómico que escribe `contexto.archer_toma` (vale 45 min). Si otra corrida ya lo tomó, no lo toca.
 
-### Archer · CascarApp (encendido el 24/11/2026; falta la primera prueba real con Aye)
+### Archer · CascarApp (encendido el 24/11/2026; en uso por Aye)
 - Pedido de Teo: que Servicio (Aye) mejore CascarApp sin depender de él. Aye pide en un canal de Slack, Archer arma el cambio en una rama `servicio/*` del repo `mateopizarrocine-ui/cascarapp`, le pasa la vista previa (Netlify, en modo demo: no toca la base) y con su «publicar» sale.
-- Quién publica: la acción «Servicio · publicar cambios» de cascarapp (`.github/workflows/servicio-publicar.yml` + `.github/servicio/`). Publica solo lo que el control clasifica verde; lo rojo espera a Teo. Reglas y detalle: `docs/cambios-servicio.md` en cascarapp.
-- Rutina: `trig_01GpdK9oWtRv2j6QM2v4qKeE` (https://claude.ai/code/routines/trig_01GpdK9oWtRv2j6QM2v4qKeE), creada el 24/11. Canal: #cascarapp-updates (`C0CL3UWNT9B`, privado). Pasada programada de respaldo: 10:15, 14:15 y 18:15 ARG, lun a vie. Config en `state/cascarapp.config.json` (mismo entorno, repo cascarapp, conectores SOLO Slack y Zapier: sin Supabase ni Airtable a propósito). Se despliega igual que los otros sectores (`/desplegar cascarapp`).
+- Quién publica: la acción «Servicio · publicar cambios» de cascarapp (`.github/workflows/servicio-publicar.yml` + `.github/servicio/`). Publica lo que el control clasifica verde y las urgencias; lo rojo espera a Teo. Desde que se mergee el cambio del control del 21/12 hay un nivel más: sale con el «publicar» de Aye y Teo lo revisa después. Reglas y detalle: `docs/cambios-servicio.md` en cascarapp.
+- Rutina: `trig_01GpdK9oWtRv2j6QM2v4qKeE` (https://claude.ai/code/routines/trig_01GpdK9oWtRv2j6QM2v4qKeE), creada el 24/11. Canal: #cascarapp-updates (`C0CL3UWNT9B`, privado). Pasada programada de respaldo: 10:15, 14:15 y 18:15 ARG, lun a vie. Config en `state/cascarapp.config.json` (entorno propio, repo cascarapp, conectores Slack, Zapier y Supabase para leer datos de alumnos; sin Airtable a propósito). Se despliega igual que los otros sectores (`/desplegar cascarapp`).
 - Entorno propio desde el 14/12/2026: `env_011WWTqYFeVcsUx89euW19Pf` (Apps y Desk siguen en el Default). Tiene la variable `SLACK_FILES_TOKEN` (app de Slack «Archer · Lector», solo `files:read`, invitada a #cascarapp-updates) para abrir capturas, y red limitada con `slack.com` y `files.slack.com`. La llave la cargó Teo en claude.ai; no está en este repo.
 - Zap: workflow «Archer · CascarApp en vivo (#cascarapp-updates)» (`01a2096c-3468-7420-899a-dd0088bc4d83`, privado, https://zapier.com/workflow/01a2096c-3468-7420-899a-dd0088bc4d83). Mensaje raíz de Aye o Teo → `{"text": "pedido_app · canal C0CL3UWNT9B · ts <ts>"}`; respuesta de Aye o Teo en un hilo → `{"text": "respuesta_app · canal … · hilo <thread_ts> · ts <ts>"}`. Si la respuesta es de Teo y empieza con «dale», «1», «ok», «sí» o «publicalo/publicar», ANTES busca en el hilo la última vista previa que dejó Archer (el número del pedido sale del link `deploy-preview-N`) y lo publica con `github_teo`: solo pedidos abiertos, fuera de borrador, de ramas `servicio/*` contra main de cascarapp. Conexiones: `slack_archer`, `github_teo` y `cascarapp_api` (API by Zapier propia, con el token de esta rutina).
-- Encendido el 24/11: conexión `cascarapp_api` = «Archer CascarApp» (`02bf61f9-953f-8dad-9937-a6499c6a2d69`, API by Zapier, Static Headers, dominio api.anthropic.com; si se regenera el token, se actualiza ahí). Zap publicado y habilitado, disparador activo; el disparo de prueba devolvió 200. Sin probar todavía con un hilo real: el «dale» de Teo sobre un pedido rojo y el circuito completo con Aye.
+- Encendido el 24/11: conexión `cascarapp_api` = «Archer CascarApp» (`02bf61f9-953f-8dad-9937-a6499c6a2d69`, API by Zapier, Static Headers, dominio api.anthropic.com; si se regenera el token, se actualiza ahí). Zap publicado y habilitado, disparador activo; el disparo de prueba devolvió 200. Hoy el Zap solo confirma si Aye escribe «publicar» (o «publicalo»); el cambio para que valgan «ok», «dale» y «sí» está en `pasos-teo.md`, sin aplicar.
 - **Cambios del 24/11 (tarde), tras el primer pedido de Aye:** (1) desde la nube Archer no puede sacar un pedido de borrador (el control de seguridad de la sesión lo bloquea y `gh pr …` no anda: solo `gh api` REST), así que el «publicar» de Aye o de Teo lo confirma el Zap con `github_teo` (GraphQL `markPullRequestReadyForReview`) antes de despertar a Archer; el payload suma «· pedido N · confirmado si|no · publicado si|no · motivo». Ese paso se probó contra el hilo real solo en ensayo: la confirmación real se ve en el próximo «publicar». (2) Urgencias (decisión de Teo): lo que le corta el uso o el avance a un alumno sale con el «publicar» de Aye aunque sea rojo y va a «🙋 Te toca hacer» para que Teo lo revise; solo código de la app. El prompt ya lo trae; el control que lo habilita es https://github.com/mateopizarrocine-ui/cascarapp/pull/48 mergeado por Teo el 24/11 (`9e72bb8`): la regla está activa. Sin probar todavía con una urgencia real.
 - **Lectura de datos blindada (24/11, decisión de Teo):** Archer · CascarApp tiene el conector de Supabase (la plataforma descarta `?read_only=true` y no se pudieron limitar sus herramientas). El blindaje: (1) cada consulta va como `begin read only; set local role archer_lectura; <select>; rollback;` (transacción de solo lectura: no escribe ni con funciones); (2) el rol `archer_lectura` solo puede leer `ca_*` y `clase_vista` (migración `20261124000100_archer_lectura.sql`, https://github.com/mateopizarrocine-ui/cascarapp/pull/50, la aplica Teo a mano en Supabase); (3) si el rol no existe o falla, Archer no consulta de otra forma y lo anota en el tablero; (4) reglas para no equivocarse (cruzar datos con código, decir hipótesis como hipótesis, no elegir entre dos cuentas, fechas en hora ARG) y anotar qué miró en el resumen de cada corrida.
 
@@ -31,7 +53,7 @@
 - Conectores: Slack, Zapier, Supabase, Airtable, Lovable, Netlify, n8n (lista fija en `state/apps.config.json`).
 - Disparadores:
   1. **Horario**: `CRON_TZ=America/Argentina/Buenos_Aires 59 7-19/2 * * 1-5`. La pasada de las 19:59 publica el resumen diario.
-  2. **API · en vivo**: lo llama el workflow de Zapier «Archer · Apps en vivo (#operaciones-cáscara)» (`01a1c4a8-752b-7e6a-a2e9-0ce0c75aa5a5`, privado, https://zapier.com/workflow/01a1c4a8-752b-7e6a-a2e9-0ce0c75aa5a5): cada mensaje nuevo de Facu o Aye en #operaciones-cáscara (no respuestas en hilo, no bots) → `{"text": "pedido_nuevo · canal C0C4VG94HFH · ts <ts>"}`. El token NO está en el código: vive en la conexión de Zapier «API by Zapier» (`02d17ef4-d3f0-834e-bf94-5e85f5cafc18`, Static Headers `Authorization: Bearer …` + `anthropic-version: 2023-06-01`, dominio api.anthropic.com). Si se regenera el token, se actualiza ahí con «Replace credential».
+  2. **API · en vivo**: lo llama el workflow de Zapier «Archer · Apps en vivo (#operaciones-cáscara)» (`01a1c4a8-752b-7e6a-a2e9-0ce0c75aa5a5`, privado, https://zapier.com/workflow/01a1c4a8-752b-7e6a-a2e9-0ce0c75aa5a5): cada mensaje nuevo de Facu o Aye en #operaciones-cáscara (no respuestas en hilo, no bots) → `{"text": "pedido_nuevo · canal C0C4VG94HFH · ts <ts>"}`. No se dispara con los mensajes de Teo ni con el «publicar» de Aye dentro de un hilo: los levanta la pasada de cada 2 h, hasta que se aplique el cambio de `pasos-teo.md`. El token NO está en el código: vive en la conexión de Zapier «API by Zapier» (`02d17ef4-d3f0-834e-bf94-5e85f5cafc18`, Static Headers `Authorization: Bearer …` + `anthropic-version: 2023-06-01`, dominio api.anthropic.com). Si se regenera el token, se actualiza ahí con «Replace credential».
 - Ojo: agregar o editar un disparador desde la web de claude.ai puede borrar el horario (pasó el 10/11). Después de tocar disparadores en la web, verificar `cron_expression` con `RemoteTrigger get`.
 - La tarea vieja de Cowork `trig_011P71GnrgQUFeargBjxrStW` quedó **pausada** (respaldo). Nunca actualizarla por API (system prompt de Cowork de ~71k caracteres).
 

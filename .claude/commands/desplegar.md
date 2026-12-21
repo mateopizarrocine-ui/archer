@@ -3,7 +3,9 @@ description: Despliega el prompt de un sector de Archer (apps, desk o cascarapp)
 argument-hint: desk | apps | cascarapp
 ---
 
-Desplegá el sector `$ARGUMENTS` de Archer. Los dos sectores son rutinas de Claude Code en la nube y se despliegan igual.
+Desplegá el sector `$ARGUMENTS` de Archer. Los tres sectores son rutinas de Claude Code en la nube y se despliegan igual.
+
+Antes de desplegar la regla de Servicio del 21/12/2026 por primera vez, mirá el orden en `docs/pasos-teo.md`: primero tiene que estar mergeado el control de cascarapp.
 
 1. Corré `node scripts/build.mjs --check`. Si falla, pará y contá qué falta.
 2. Leé `state/$ARGUMENTS.config.json` (ahí está el `trigger_id`).
