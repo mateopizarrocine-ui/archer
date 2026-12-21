@@ -60,25 +60,19 @@ Cargá un reporte cualquiera desde DESK (botón de sugerencias/reportes, tipo «
 
 Ya está todo encendido y en uso: control en la app, canal #cascarapp-updates, rutina, llave y Zap. Si el token se regenera alguna vez, se reemplaza en la conexión de Zapier «Archer CascarApp» (nunca en el chat).
 
-## La regla de Servicio: encenderla (21/12/2026)
+## La regla de Servicio: qué falta (21/12/2026)
 
-Está escrita pero apagada. El orden importa: si Archer dice «sale con tu publicar» antes de que el control lo permita, Aye publica y no sale nada.
+Hecho el 21/12: control de cascarapp y acciones sobre una persona (mergeados, con la migración aplicada), DESK publicado, los tres sectores de Archer desplegados y el Zap de Apps actualizado.
 
-1. **Mergear el control de cascarapp** (el pull request de la otra sesión). Primero este.
-2. **Publicar los cambios de DESK** (cascara-hq). Va antes que Archer · Desk, porque DESK es el que muestra los estados y el botón «Deshacer».
-3. **Guardar este repo** (el comando está abajo).
-4. **Desplegar los tres sectores.** En una sesión de Claude de esta carpeta: `/desplegar cascarapp`, después `/desplegar desk` y al final `/desplegar apps`.
-5. **Ver si Aye puede abrir una vista previa de Lovable.** Pasale este link: https://id-preview-2--34de3ead-dd89-4ae6-9ef1-556c4873a2e2.lovable.app (son las preguntas frecuentes de Founders, sin publicar). Si le pide entrar y no puede, hay que darle acceso al espacio de Lovable. Ojo: según el rol, también podría editar y publicar por su cuenta; eso lo decidís vos. Hasta resolverlo, el circuito de Founders y La Cáscara APP no le sirve.
-6. **Autorizar los dos cambios de Zapier** (abajo). Van al final. Sin ellos todo funciona, con dos molestias: en CascarApp Aye tiene que escribir «publicar» (un «ok» no alcanza), y en Founders su «publicar» puede tardar hasta 2 horas.
-7. **Probar** con un texto chico de CascarApp y otro de Founders.
+Falta:
 
-```bash
-cd ~/Documents/Claude/archer && git add -A && git commit -m "Archer: regla de Servicio (qué decide Aye y qué Teo), circuito de Lovable y aviso diario" && git push
-```
+1. **Publicar el cambio del Zap de CascarApp** (abajo). Está guardado como borrador y probado en modo ensayo. Mientras tanto Aye tiene que escribir «publicar»: un «ok» no alcanza.
+2. **Ver si Aye puede abrir una vista previa de Lovable.** Pasale este link: https://id-preview-2--34de3ead-dd89-4ae6-9ef1-556c4873a2e2.lovable.app (son las preguntas frecuentes de Founders, sin publicar). Si no puede entrar, hay que darle acceso al espacio de Lovable. Ojo: según el rol, también podría editar y publicar por su cuenta; eso lo decidís vos. Hasta resolverlo, el circuito de Founders y La Cáscara APP no le sirve.
+3. **Probar** con un texto chico de CascarApp y otro de Founders.
 
 ### Zap 1 · «Archer · CascarApp en vivo»: que «ok», «dale» y «sí» valgan
 
-Para autorizarlo, decile a Claude en esta carpeta: «Aplicá el cambio del Zap 1 de docs/pasos-teo.md y probalo con `prueba: true` antes de publicarlo».
+Está listo como borrador «regla-servicio-ok-dale-si» (`01a2963d-0f2b-76e8-8e68-2ccaec758d64`). Se publica desde https://zapier.com/workflow/01a2096c-3468-7420-899a-dd0088bc4d83, o decile a Claude en esta carpeta: «Publicá el borrador del Zap de CascarApp».
 
 Qué cambia: de Aye valen «publicar», «ok», «dale» y «sí» solo si contestan a una vista previa lista. Si el mensaje trae un «pero», una pregunta o un ajuste, no confirma nada. Para vos también: hoy un «dale, pero cambiá el título» publica la versión vieja.
 
@@ -126,46 +120,4 @@ return { numero: pedidoQueConfirma(data.messages ?? [], ts, limpio, usuario === 
 
 d) El motivo `sin-pedido-en-el-hilo` pasa a `no-contesta-a-una-vista-previa`. Lo demás queda igual: con el OK de Aye el Zap solo saca el pedido de borrador, y quien publica es el control.
 
-La lógica de a) se probó aparte con 25 respuestas de ejemplo. No se probó dentro de Zapier.
-
-### Zap 2 · «Archer · Apps en vivo»: que el «publicar» de Aye llegue al momento
-
-Para autorizarlo: «Aplicá el cambio del Zap 2 de docs/pasos-teo.md».
-
-Qué cambia: hoy ese Zap ignora las respuestas en los hilos. Pasa a despertar a Archer · Apps cuando Aye o vos contestan en un hilo donde Archer mostró una vista previa de Lovable. También suma tus pedidos nuevos en #operaciones-cáscara, que Archer ya sabe atender pero hoy esperan a la pasada.
-
-Detalle técnico (workflow `01a1c4a8-752b-7e6a-a2e9-0ce0c75aa5a5`, versión de base `01a1c4dd-2059-702d-bf23-8efd72fabc60`). Sumar la conexión `slack_archer` = `02be5195-97ba-8c1c-b4a4-cb64747819dc`, agregar `"U09JX0ZS08N"` a `PERSONAS`, y:
-
-a) Reemplazar la línea que corta con `respuesta-en-hilo` por:
-
-```ts
-const esRespuesta = !!threadTs && threadTs !== ts;
-if (esRespuesta && !["U0C3L3ZTV38", "U09JX0ZS08N"].includes(usuario)) return { skipped: true, reason: "respuesta-de-otra-persona" };
-```
-
-b) Antes del paso `despertar-archer-apps`, después de los controles de bot y de persona:
-
-```ts
-if (esRespuesta) {
-  const hayPrevia = await ctx.step({
-    name: "hay-vista-previa-en-el-hilo",
-    maxAttempts: 3,
-    retryDelaySeconds: 5,
-    run: async () => {
-      const r = await sdk.fetch(`https://slack.com/api/conversations.replies?channel=${canal}&ts=${threadTs}&limit=200`, { connection: "slack_archer", method: "GET" });
-      const d = (await r.json()) as { ok?: boolean; error?: string; messages?: { text?: string; bot_id?: string }[] };
-      if (!d.ok) throw new Error(`Slack: ${d.error ?? r.status}`);
-      return (d.messages ?? []).some((m) => m.bot_id === "B0C5ESHP56Y" && /id-preview[\w-]*\.lovable\.app/.test(m.text ?? ""));
-    },
-  });
-  if (!hayPrevia) return { skipped: true, reason: "hilo-sin-vista-previa" };
-}
-```
-
-c) El `text` del disparo pasa a ser:
-
-```ts
-text: esRespuesta ? `respuesta_pedido · canal ${canal} · hilo ${threadTs} · ts ${ts}` : `pedido_nuevo · canal ${canal} · ts ${ts}`
-```
-
-Este Zap no publica ni confirma nada: solo avisa. Archer vuelve a leer el hilo y decide. No se probó.
+La lógica de a) se probó aparte con 25 respuestas de ejemplo. Dentro de Zapier se corrieron 5 ensayos con `prueba: true` sobre un hilo real, sin tocar nada: dieron lo esperado.
